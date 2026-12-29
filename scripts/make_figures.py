@@ -1,4 +1,4 @@
-"""Draw Figures 3, 4, 5, 7, 8, 9 and 10 from the solutions in data/, and write the plotted thresholds to
+"""Draw Figures 3 to 10 from the solutions in data/, and write the plotted thresholds to
 results/thresholds.csv.
 
 Usage: python scripts/make_figures.py
@@ -13,6 +13,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from matplotlib.lines import Line2D
 
 from oe.cases import LATER_TIMES, ORDER_SIZES, PARAMETER_SETS, TRANSIENT_TIMES
+from oe.model import Params
 from oe.plotting import (BOTTOM, CELL_H, CELL_W, HEIGHT, KAPPA_MINUS, KAPPA_PLUS, MU_LABEL, PAIR, contour, format_imbalance_axis,
                          name_regions, panels, save, set_style, two_sided)
 from oe.solution import RESULTS, Solution, load_order_sizes
@@ -80,6 +81,18 @@ def thresholds(sol):
     name_regions(axes[0, 1], [("wait", 8.5, 0.86), ("sell", 3.75, 0.07)])
     name_regions(axes[0, 2], [("wait", 2.6, 0.75), ("sell", 1.75, 0.08)])
     save(fig, "appendix_thresholds")
+
+
+def market_impact():
+    """Figure 6: impact function Q of Table 1, for c = 0.7 and c = 1."""
+    fig, axes = panels(1, 1)
+    ax, v = axes[0, 0], np.linspace(0, 5, 501)
+    for c in (0.7, 1.0):
+        ax.plot(v, Params(c=c).Q(v), ls="--", lw=1.8, label=f"$c={c:g}$")
+    ax.set(xlabel="Order size", ylabel="Market impact")
+    ax.grid(alpha=0.4)
+    ax.legend(loc="lower right")
+    save(fig, "market_impact")
 
 
 def order_sizes():
@@ -182,6 +195,7 @@ if __name__ == "__main__":
     exercise_region_intensities(solutions["table1"])
     exercise_region_filter_inventory(solutions["table1"])
     thresholds(solutions["table1"])
+    market_impact()
     order_sizes()
     parameter_sets(solutions)
     transition_rates(solutions)

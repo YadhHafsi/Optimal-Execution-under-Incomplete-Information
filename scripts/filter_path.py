@@ -4,9 +4,8 @@ The path starts from regime 1 with (kappa_plus, kappa_minus) = (60, 1) and a pri
 of Table 1. The orders are simulated exactly, by thinning. The seed is the first one for which the regime changes exactly
 once between t = 1 and t = 2.5, so that the figure shows a change of regime away from the ends of the horizon.
 
-Usage: python scripts/filter_path.py [--pgf]      (--pgf also writes the PGF files included in the LaTeX source)
+Usage: python scripts/filter_path.py
 """
-import argparse
 import sys
 from pathlib import Path
 
@@ -15,9 +14,7 @@ import numpy as np
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import oe.plotting as plotting
 from oe.model import Params
-from oe.solution import FIGURES
 
-plt = plotting.plt
 SEED, KAPPA_PLUS, KAPPA_MINUS, PRIOR = 16, 60.0, 1.0, 0.5
 
 
@@ -63,50 +60,36 @@ def filter_curve(par, orders):
     return np.array(times[:-1]), np.array(values[:-1])
 
 
-def draw_filter(times, mu, T):
-    fig, ax = plt.subplots(figsize=(7, 3.9))
-    ax.plot(times, mu, color="C0", lw=1.0, label=r"$\pi_t(1)$")
-    ax.plot(times, 1 - mu, color="C1", lw=1.0, label=r"$\pi_t(2)$")
-    ax.set(xlabel="Time", ylabel="Probability", xlim=(-0.15, T + 0.15), ylim=(-0.05, 1.05))
-    ax.grid(True)
-    ax.legend(loc="center", bbox_to_anchor=(0.25, 0.5), fontsize=8)
-    fig.tight_layout()
-    return fig
+def draw(times, mu, switches, orders, T):
+    """Left: filter. Right: numbers of buy and sell orders, hidden regime and its maximum a posteriori estimator."""
+    fig, ((left, right),) = plotting.panels(1, 2, cell_width=plotting.WIDE_CELL_W)
+    left.plot(times, mu, color="C0", lw=1.2, label=r"$\pi_t(1)$")
+    left.plot(times, 1 - mu, color="C1", lw=1.2, label=r"$\pi_t(2)$")
+    left.set(xlabel="Time", ylabel="Probability", xlim=(-0.1, T + 0.1), ylim=(-0.05, 1.05))
+    left.legend(loc="center", bbox_to_anchor=(0.25, 0.5))
 
-
-def draw_orders(times, mu, switches, orders, T):
-    fig, ax = plt.subplots(figsize=(7, 3.9))
-    state = ax.twinx()
+    state = right.twinx()
     counts = []
     for side, color, label in ((1, "k", r"$N_t^+$"), (-1, "g", r"$N_t^-$")):
         arrivals = orders[orders[:, 1] == side, 0]
         n = len(arrivals)
-        counts += ax.step([0, *arrivals, T], [*range(n + 1), n], where="post", color=color, lw=1.2, label=label)
+        counts += right.step([0, *arrivals, T], [*range(n + 1), n], where="post", color=color, lw=1.6, label=label)
     regime = 1 + np.searchsorted(switches, times, side="right") % 2
-    states = state.step(times, regime, where="post", color="C0", lw=1.0, label=r"$I_t$")
-    states += state.step(times, np.where(mu >= 0.5, 1, 2), where="post", color="C1", lw=1.0, ls="--", label=r"$\hat{I}_t$")
-    ax.set(xlabel="Time", ylabel="Counting Process", xlim=(-0.15, T + 0.15))
-    ax.grid(True)
+    states = state.step(times, regime, where="post", color="C0", lw=1.2, label=r"$I_t$")
+    states += state.step(times, np.where(mu >= 0.5, 1, 2), where="post", color="C1", lw=1.2, ls="--", label=r"$\hat{I}_t$")
+    right.set(xlabel="Time", ylabel="Counting process", xlim=(-0.1, T + 0.1))
     state.set(ylabel="State", yticks=[1, 2], ylim=(0.95, 2.05))
-    state.add_artist(state.legend(handles=states, loc="upper left", fontsize=8))
-    state.legend(handles=counts, loc="upper left", bbox_to_anchor=(0.0, 0.80), fontsize=8)
-    fig.tight_layout()
-    return fig
+    state.legend(handles=counts + states, loc="upper left", ncols=2, columnspacing=1.0, framealpha=1)
+    for ax in (left, right):
+        ax.grid(alpha=0.4)
+    plotting.save(fig, "filter_paths")
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--pgf", action="store_true", help="also write figures/<name>.pgf (needs LaTeX)")
-    args = parser.parse_args()
     parameters = Params()
     switches, orders = simulate(parameters, SEED)
     times, mu = filter_curve(parameters, orders)
     print(f"change of regime at t = {', '.join(f'{s:.3f}' for s in switches)}; "
           f"{(orders[:, 1] > 0).sum()} buy and {(orders[:, 1] < 0).sum()} sell orders")
-    plt.rcParams.update({"pgf.texsystem": "pdflatex", "pgf.rcfonts": False, "pdf.fonttype": 42})
-    for name, fig in (("filter_traj", draw_filter(times, mu, parameters.T)),
-                      ("filter_estimate", draw_orders(times, mu, switches, orders, parameters.T))):
-        if args.pgf:
-            FIGURES.mkdir(exist_ok=True)
-            fig.savefig(FIGURES/f"{name}.pgf", backend="pgf")
-        plotting.save(fig, name)
+    plotting.set_style()
+    draw(times, mu, switches, orders, parameters.T)

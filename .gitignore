@@ -1,0 +1,9 @@
+# Data written by scripts/solve.py (about 200 MB)
+/data/
+
+__pycache__/
+*.pyc
+.pytest_cache/
+.ipynb_checkpoints/
+.venv/
+.DS_Store

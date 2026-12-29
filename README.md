@@ -52,15 +52,16 @@ python -m pytest               # tests of the solver, about 30 seconds
 | `scripts/make_figures.py` | `figures/exercise_region_intensities.pdf` | Figure 3 |
 | | `figures/exercise_region_filter_inventory.pdf` | Figure 4 |
 | | `figures/appendix_thresholds.pdf` | Figure 5 |
+| | `figures/market_impact.pdf` | Figure 6 |
 | | `figures/order_sizes.pdf` | Figure 7 |
 | | `figures/appendix_parameters.pdf` | Figure 8 |
 | | `figures/appendix_transition_rates.pdf` | Figure 9 |
 | | `figures/appendix_parameters_nu02_times.pdf` | Figure 10 |
 | | `results/thresholds.csv` | thresholds of Figures 8 and 9 |
-| `scripts/filter_path.py` | `figures/filter_traj.pdf`, `figures/filter_estimate.pdf` | Figure 2 |
+| `scripts/filter_path.py` | `figures/filter_paths.pdf` | Figure 2 |
 | `scripts/check_full_model.py` | `results/full_model.csv` | accuracy of the reduced problem, Section 6.2 |
 
-Figures 1 and 6 are illustrations and are not produced by this repository.
+Figure 1 is an illustration and is not produced by this repository.
 
 ## Structure
 

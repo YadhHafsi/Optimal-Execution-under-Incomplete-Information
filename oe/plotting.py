@@ -9,6 +9,7 @@ from matplotlib.colors import ListedColormap
 from oe.solution import FIGURES
 
 CELL_W, CELL_H = 4.5, 3.75                               # size of a panel with its margins, in inches
+WIDE_CELL_W = 1.5*CELL_W                                  # two wide panels span the width of three panels
 LEFT, BOTTOM, WIDTH, HEIGHT = 0.80, 0.62, 2.85, 2.60     # axes box inside a panel, in inches
 
 KAPPA_PLUS, KAPPA_MINUS = r"$\kappa^{1,+}$", r"$\kappa^{1,-}$"
@@ -34,11 +35,15 @@ def _light_coolwarm():
 COLORMAP = _light_coolwarm()
 
 
-def panels(n_rows, n_cols, extra_width=0.0):
-    """Figure with n_rows x n_cols panels (a 2D array of axes); extra_width is left free on the right for a legend."""
-    w, h = n_cols*CELL_W + extra_width, n_rows*CELL_H
+def panels(n_rows, n_cols, extra_width=0.0, cell_width=CELL_W):
+    """Figure with n_rows x n_cols panels (a 2D array of axes); extra_width is left free on the right for a legend.
+
+    All the panels have the same height and margins. Those of the paths in time are wider (cell_width=WIDE_CELL_W).
+    """
+    w, h = n_cols*cell_width + extra_width, n_rows*CELL_H
     fig = plt.figure(figsize=(w, h))
-    axes = [[fig.add_axes([(j*CELL_W + LEFT)/w, ((n_rows - 1 - i)*CELL_H + BOTTOM)/h, WIDTH/w, HEIGHT/h])
+    width = WIDTH + cell_width - CELL_W
+    axes = [[fig.add_axes([(j*cell_width + LEFT)/w, ((n_rows - 1 - i)*CELL_H + BOTTOM)/h, width/w, HEIGHT/h])
              for j in range(n_cols)] for i in range(n_rows)]
     return fig, np.array(axes)
 

@@ -9,10 +9,10 @@ The agent observes the orders only, and filters the hidden regime.
 ## Method
 
 Section 6.2 of the paper replaces the liquidation problem by a reduced problem, in which the paths where bankruptcy occurs
-before $T$ are neglected. `oe/solver.py` solves it by backward induction on a grid. For the parameters of Table 1 and
-inventories $x\leq5$, it amounts to an optimal stopping problem which does not depend on the inventory: `oe/stopping.py`
-checks this. Over a time step, at most one order arrives, its volume is integrated by quadrature, and the filter is updated by
-Bayes' rule.
+before $T$ are neglected. `oe/solver.py` solves it by backward induction on a grid. At each time step, the expectation over the
+volume of an incoming order is computed by quadrature, and the filter is updated by Bayes' rule. For the parameters of Table 1
+and inventories $x\leq5$, the gain per unit of inventory does not depend on the inventory, which is therefore not a variable of
+this solver: `oe/stopping.py` checks this.
 
 The solver returns the gain per unit of inventory of the optimal strategy over an immediate liquidation, called `U` in the
 code. The agent liquidates where this gain is zero, and waits elsewhere.
@@ -48,7 +48,7 @@ python -m pytest               # tests of the solver, about 30 seconds
 | | `results/order_sizes_check.csv` | accuracy of the reduced problem for Figure 7, Section 6.2 |
 | `scripts/make_tables.py` | `results/table2.csv` | Table 2 |
 | | `results/table3.csv` | Table 3 |
-| | `results/stopping_check.csv` | check of the optimal stopping problem, Section 6.2 |
+| | `results/stopping_check.csv` | check of the solution for inventories $x\leq5$ |
 | `scripts/make_figures.py` | `figures/exercise_region_intensities.pdf` | Figure 3 |
 | | `figures/exercise_region_filter_inventory.pdf` | Figure 4 |
 | | `figures/appendix_thresholds.pdf` | Figure 5 |
@@ -70,11 +70,11 @@ oe/model.py       parameters (Table 1), price impact, reward, order volumes
 oe/solver.py      backward induction, for equal or unequal transition rates
 oe/inventory.py   the same problem with the inventory as a state variable (Figure 7)
 oe/solution.py    stored solutions, interpolation, liquidation thresholds
-oe/stopping.py    check that the reduced problem amounts to an optimal stopping problem
+oe/stopping.py    check of the solution for inventories x <= 5
 oe/cases.py       parameter sets of the paper and their numerical settings
 oe/plotting.py    common format of the figures
 scripts/          one script per group of results
-tests/            closed form without stopping, exchange of the regimes, values of Table 2, shape of U
+tests/            closed form when the agent waits until T, exchange of the regimes, values of Table 2, shape of U
 legacy/           neural-network scheme of the first version, kept for reference
 ```
 

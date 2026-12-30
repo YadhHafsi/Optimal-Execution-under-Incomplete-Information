@@ -1,8 +1,9 @@
 """Backward induction for the reduced problem of Section 6.2.
 
-The reduced problem amounts to an optimal stopping problem (checked in oe/stopping.py), and its value is
-    W(t, y) = C(d, x) + x U(t, d, kappa_plus, kappa_minus, mu),    U = sup_tau E[P_tau - P_t],    P = S + D,
-and U does not depend on the inventory x. Two facts reduce the dimension.
+For the parameters of Table 1 and inventories x <= 5, its value is
+    x s + C(d, x) + x U(t, d, kappa_plus, kappa_minus, mu),
+where U is the gain per unit of inventory over an immediate liquidation, and does not depend on x. For nu = 0.2 and
+rho = 1, this is only a lower bound of the value. Two facts reduce the dimension.
 
 1. An order raises both intensities by the same amount. The imbalance kappa_plus - kappa_minus is therefore never changed
    by an order and equals imb0 e^{-beta t}: there is one independent problem for each initial imbalance imb0.
@@ -11,7 +12,7 @@ and U does not depend on the inventory x. Two facts reduce the dimension.
    this flow is constant, so that no interpolation is needed in mu and d. Only the total intensity
    kappa_plus + kappa_minus is interpolated along its flow.
 
-Over a time step dt, one order arrives with probability (kappa_plus + kappa_minus) dt. Its side has the probability given
+Over a time step dt, an order arrives with probability (kappa_plus + kappa_minus) dt. Its side has the probability given
 by the filter, its volume is integrated by quadrature, and the filter is updated by Bayes' rule.
 """
 from dataclasses import dataclass
@@ -117,8 +118,8 @@ def _after_order(F, rows, sign, impact, prob, i_tot, w_tot, i_z, w_z):
 
 
 @njit(cache=True)
-def _combine(F, J_buy, J_sell, rows, p_buy, p_sell, i_buy, w_buy, i_sell, w_sell, stopping):
-    """Expected value over the step; with stopping, the agent may liquidate, which gives U = 0."""
+def _combine(F, J_buy, J_sell, rows, p_buy, p_sell, i_buy, w_buy, i_sell, w_sell, trading):
+    """Expected value over the step; with trading, the agent may liquidate, which gives U = 0."""
     n_tot, _, n_z = F.shape
     U = np.zeros_like(F)
     for i in range(n_tot):
@@ -131,7 +132,7 @@ def _combine(F, J_buy, J_sell, rows, p_buy, p_sell, i_buy, w_buy, i_sell, w_sell
                 value = ((1 - pb - ps)*F[i, m, k]
                          + pb*((1 - v)*J_buy[i, b, k] + v*J_buy[i, b + 1, k])
                          + ps*((1 - w)*J_sell[i, s, k] + w*J_sell[i, s + 1, k]))
-                U[i, m, k] = max(value, 0.0) if stopping else value
+                U[i, m, k] = max(value, 0.0) if trading else value
     return U
 
 
@@ -157,10 +158,10 @@ def _change_q_grid(U, q_old, q_new, growth, par):
     return (1 - w)*U[:, i, :] + w*U[:, i + 1, :]
 
 
-def solve(par, imb0, grid=Grid(), t_stop=0.0, stopping=True, keep_region=False):
+def solve(par, imb0, grid=Grid(), t_stop=0.0, trading=True, keep_region=False):
     """Solve the problem for the initial imbalance imb0.
 
-    Returns U at time t_stop as a Slice; the imbalance is then imb0 e^{-beta t_stop}. With stopping=False, the agent holds
+    Returns U at time t_stop as a Slice; the imbalance is then imb0 e^{-beta t_stop}. With trading=False, the agent holds
     the inventory until T, which has a closed form and is used as a test. With keep_region=True, also returns the
     ExerciseRegion of all time steps.
     """
@@ -221,7 +222,7 @@ def solve(par, imb0, grid=Grid(), t_stop=0.0, stopping=True, keep_region=False):
         F = _no_order(U, rows, i_tot, w_tot, i_flow, w_flow, drift)
         J_buy = _after_order(F, rows, 1.0, impact, prob, i_jump, w_jump, i_up, w_up)
         J_sell = _after_order(F, rows, -1.0, impact, prob, i_jump, w_jump, i_down, w_down)
-        U = _combine(F, J_buy, J_sell, rows, lam_buy*dt, lam_sell*dt, i_buy, w_buy, i_sell, w_sell, stopping)
+        U = _combine(F, J_buy, J_sell, rows, lam_buy*dt, lam_sell*dt, i_buy, w_buy, i_sell, w_sell, trading)
         if keep_region:
             region.append(U <= 0.0)
 

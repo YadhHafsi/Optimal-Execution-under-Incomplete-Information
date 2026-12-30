@@ -1,6 +1,6 @@
-"""Numbers of Tables 2 and 3, and check of the optimal stopping problem; written to results/.
+"""Numbers of Tables 2 and 3; written to results/.
 
-Usage: python scripts/make_tables.py      (Table 3 and the check need data/<case>.npz, see scripts/solve.py)
+Usage: python scripts/make_tables.py      (Table 3 needs data/<case>.npz, see scripts/solve.py)
 """
 import csv
 import sys
@@ -13,7 +13,6 @@ from oe.cases import CASES, PARAMETER_SETS, TRANSITION_RATES
 from oe.model import Params
 from oe.solution import RESULTS, Solution
 from oe.solver import Grid, interpolate, locate, solve
-from oe.stopping import bound, sampled_gain
 
 KAPPA = np.linspace(0.05, 10, 241)
 MINUS, PLUS = np.meshgrid(KAPPA, KAPPA)
@@ -50,17 +49,6 @@ def table3():
     write("table3.csv", ["case", "2 alpha/beta", "trade share", "mu*"], rows)
 
 
-def stopping_check():
-    """The computed value is the value function when sup G < c0; the last two columns are a check on sampled states."""
-    rows = []
-    for name in [*PARAMETER_SETS, *TRANSITION_RATES]:
-        sol = Solution(name)
-        gain, frequency = sampled_gain(sol)
-        rows.append([name, f"{bound(sol.par):.2e}", f"{sol.par.c0:g}", f"{gain:.2f}", f"{100*frequency:.2f}%"])
-    write("stopping_check.csv", ["case", "sup G", "c0", "largest gain of a trade xi < x", "states where positive"], rows)
-
-
 if __name__ == "__main__":
-    stopping_check()
     table2()
     table3()

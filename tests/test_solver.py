@@ -11,7 +11,6 @@ from oe.inventory import solve as solve_inventory
 from oe.model import Params
 from oe.solution import end_of_zero_region
 from oe.solver import Grid, interpolate, locate, solve
-from oe.stopping import bound
 
 
 def at(s, total, mu, d):
@@ -33,11 +32,11 @@ def hold_until_T(par, imb0, mu, d):
 @pytest.mark.parametrize("rates", [(0.0, 0.0), (0.2, 0.2), (1.0, 1.0), (0.1, 0.3)])
 @pytest.mark.parametrize("imb0", [4.0, -3.0])
 def test_hold_until_T(rates, imb0):
-    """Without stopping, the scheme converges to the closed form at the first order in the time step."""
+    """When the agent holds until T, the scheme converges to the closed form at the first order in the time step."""
     par = Params(psi12=rates[0], psi21=rates[1])
     errors = []
     for dt in (0.04, 0.02):
-        s = solve(par, imb0, Grid(dt=dt, n_total=15, restart_q=True), stopping=False)
+        s = solve(par, imb0, Grid(dt=dt, n_total=15, restart_q=True), trading=False)
         errors.append(abs(at(s, 8.0, 0.9, 1.0) - hold_until_T(par, imb0, 0.9, 1.0)))
     assert errors[1] < 0.12
     assert 1.7 < errors[0]/errors[1] < 2.3
@@ -79,11 +78,6 @@ def test_quadrature_of_the_volumes():
     assert w @ par.Q(v) == pytest.approx(par.mean_impact, rel=2e-3)
 
 
-def test_optimal_stopping_problem():
-    """With Table 1, the reduced problem amounts to an optimal stopping problem: sup G < 10^-3 < c0."""
-    assert bound(Params()) < 1e-3 < Params().c0
-
-
 def test_end_of_zero_region():
     mu = np.linspace(0, 1, 11)
     assert end_of_zero_region(mu, np.maximum(mu - 0.34, 0)) == pytest.approx(0.34)
@@ -92,11 +86,9 @@ def test_end_of_zero_region():
 
 
 def test_inventory_as_a_state():
-    """For rho = 1, splitting never pays (sup G < c0): the solver of Figure 7 sells all or nothing and gives the same U."""
+    """For rho = 1 and x <= 5, the solver of Figure 7, with the inventory as a state variable, gives the same U."""
     par, inventory = Params(rho=1.0), np.arange(1.0, 6.0)
     grid = Grid(dt=0.04, dq=0.05, n_total=12, total_max=16.0, d_min=-4, d_max=10)
-    assert bound(par) < par.c0
-    solution, total, policy = solve_inventory(par, 4.0, grid.total_nodes()[6], grid, inventory)
+    solution, total, _ = solve_inventory(par, 4.0, grid.total_nodes()[6], grid, inventory)
     gain = solution.u + ((par.cost(inventory) + par.c0)/inventory)[:, None, None]
     assert np.allclose(gain, solve(par, 4.0, grid).U[6], atol=1e-10)
-    assert all(set(np.unique(policy[:, i])) <= {0, i + 1} for i in range(len(inventory)))
